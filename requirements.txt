@@ -1,0 +1,12 @@
+eurostat==1.1.1
+gdal==3.10.2
+geopandas==1.0.1
+matplotlib==3.10.8
+numpy==2.4.0
+pandas==2.3.3
+pyproj==3.7.1
+rasterio==1.4.3
+rasterstats==0.20.0
+Requests==2.32.5
+scipy==1.16.3
+Shapely==2.1.2
