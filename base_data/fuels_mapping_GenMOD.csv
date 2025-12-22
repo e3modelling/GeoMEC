@@ -1,0 +1,15 @@
+﻿GenMOD,GeoMEC
+Biofuel,Biofuel
+Biomass,Biomass
+Gas_Bio,GasBioMeth
+Gas_Natural,NatGas
+Gas_Synth,GasSabatier
+H2,H2
+Hardcoal,Solids
+Lignite,Solids
+Nuclear,Nuclear
+Oil,Oil
+Power,ElecDist
+Solar,Solar
+Powerfuel,E-liquids
+Waste,Waste
