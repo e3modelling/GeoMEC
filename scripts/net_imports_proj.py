@@ -1,16 +1,18 @@
-#%%
+# GeoMEC © 2025 by WSP Hellas (formerly E3Modelling)
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 from pathlib import Path
 import numpy as np
 import pandas as pd
 import pycountry
-#%%
+
 def name_to_code(name):
     # GENeSYS-MOD country names -> codes of the energy balance file
     manual = {'United Kingdom': 'UK', 'Greece': 'GR', 'Turkey': 'TR', 'Non-EU-Balkans': 'ME'}
     if name in manual:
         return manual[name]
     return pycountry.countries.lookup(name).alpha_2  # raises on an unknown name, so no link is dropped silently
-#%%
+
 def read_genesys_balance(path, scenario, countries):
     df = pd.read_csv(path, usecols=['Model Version', 'Region', 'Sector', 'Fuel', 'Type', 'Year', 'Value'])
     df = df[
@@ -26,7 +28,7 @@ def read_genesys_balance(path, scenario, countries):
     output = output.rename(columns={'Region': 'nr', 'Year': 't', 'Import': 'Value_imp', 'Export': 'Value_exp'})
     output.columns.name = None
     return output[['nr', 't', 'Value_imp', 'Value_exp']]
-#%%
+
 def read_link_capacity(genesys_mod, scenario):
     df = pd.read_excel(genesys_mod)
     df = df[df['Variable'].astype(str).str.strip() == 'Network|Electricity|Capacity']
@@ -43,7 +45,7 @@ def read_link_capacity(genesys_mod, scenario):
     long['t'] = long['t'].astype(int)
     long['capacity'] = pd.to_numeric(long['capacity'], errors='raise')
     return long.dropna(subset=['capacity'])
-#%%
+
 def capacity_growth(long, base_year):
     # both directions per link: directional value kept, reverse only fills a missing direction
     rev = long.rename(columns={'source': 'target', 'target': 'source'})
@@ -58,7 +60,7 @@ def capacity_growth(long, base_year):
     growth['growth_factor'] = growth['capacity'] / growth['capacity_base']
     growth['growth_factor'] = growth['growth_factor'].replace([float('inf'), float('-inf')], float('nan')).fillna(1.0)  # no base capacity -> historical pattern only
     return growth[['source', 'target', 't', 'capacity_base', 'capacity', 'growth_factor']]
-#%%
+
 def historical_flows(df, base_year):
     df = df[df['datetime'].str[:4].astype(int) == base_year].copy()  # local time year, the +01:00 hours stay in 2023
 
@@ -73,11 +75,11 @@ def historical_flows(df, base_year):
     hist_bz_df = df.groupby(['nr_1', 'nr_2', 'source_bz', 'target_bz'], as_index=False)[['imports_hist', 'exports_hist']].sum()
     hist_bz_df[['imports_hist', 'exports_hist']] = hist_bz_df[['imports_hist', 'exports_hist']] / 1000  # MWh -> GWh
     return hist_bz_df
-#%%
+
 def read_historical_flows(netimports_path, base_year):
     df = pd.read_csv(netimports_path, usecols=['datetime', 'source', 'target', 'value'])
     return historical_flows(df, base_year)
-#%%
+
 def orient_borders(hist_bz_df, countries):
     # one row per zone border: partner -> group country, alphabetical by country if both are in the group
     hist = hist_bz_df.copy()
@@ -90,7 +92,7 @@ def orient_borders(hist_bz_df, countries):
         imports_hist=('imports_hist', 'mean'), exports_hist=('exports_hist', 'mean'), n_records=('imports_hist', 'size'))
     borders = bz_borders.groupby(['nr_1', 'nr_2'], as_index=False)[['imports_hist', 'exports_hist']].sum()
     return borders, bz_borders
-#%%
+
 def ras_balance(detail, balance_df, max_iter, tol):
     # directed flows of every border: source -> target (imports of target) and target -> source (exports of target)
     n = len(detail)
@@ -115,7 +117,7 @@ def ras_balance(detail, balance_df, max_iter, tol):
 
     print(f'RAS: {iteration} iterations, max deviation {deviation:.2e} GWh')
     return flows['x'].iloc[:n].to_numpy(), flows['x'].iloc[n:].to_numpy()
-#%%
+
 def allocate_trade(balance_df, borders, growth_df, beta, max_iter, tol):
     # one row per border: nr_1 = source, nr_2 = target, imports / exports seen from the target
     countries = balance_df['nr'].unique()
@@ -141,7 +143,7 @@ def allocate_trade(balance_df, borders, growth_df, beta, max_iter, tol):
                         'imports_proj', 'exports_proj', 'net_imports']].sort_values(['nr_2', 't', 'nr_1']).reset_index(drop=True)
     allocation_df = detail_df[['nr_1', 'nr_2', 't', 'imports_proj', 'exports_proj', 'net_imports']]
     return allocation_df, detail_df
-#%%
+
 def validate_allocation(balance_df, detail_df):
     # imports / exports of each country from all its borders, whichever side of the row it is on
     flows = pd.concat([
@@ -170,7 +172,7 @@ def validate_allocation(balance_df, detail_df):
                   'imports_expected', 'exports_expected', 'net_expected', 'net_positive',
                   'imports_final', 'exports_final', 'net_final',
                   'diff_imports', 'diff_exports', 'diff_net', 'ok']]
-#%%
+
 def allocate_bz(allocation_df, bz_borders):
     # each country border split over its zone borders with the 2023 zone shares, imports and exports separately
     bz = bz_borders.copy()
@@ -188,7 +190,7 @@ def allocate_bz(allocation_df, bz_borders):
                'imports_hist', 'exports_hist', 'bz_share_imp', 'bz_share_exp',
                'imports_country', 'exports_country', 'net_country',
                'imports_proj', 'exports_proj', 'net_imports']].sort_values(['nr_2', 't', 'nr_1', 'source_bz', 'target_bz']).reset_index(drop=True)
-#%%
+
 def validate_bz(allocation_df, bz_df):
     totals = bz_df.groupby(['nr_1', 'nr_2', 't'], as_index=False).agg(
         n_bz_borders=('source_bz', 'count'), imports_bz=('imports_proj', 'sum'), exports_bz=('exports_proj', 'sum'), net_bz=('net_imports', 'sum'))
@@ -200,7 +202,7 @@ def validate_bz(allocation_df, bz_df):
         (check['diff_net'].abs() < 1e-6))
     return check[['nr_1', 'nr_2', 't', 'n_bz_borders', 'imports_proj', 'imports_bz', 'exports_proj', 'exports_bz',
                   'net_imports', 'net_bz', 'diff_net', 'ok']]
-#%%
+
 def validate_flows(bz_borders, allocation_df, bz_df, n_years):
     # every zone border of the time series once in every output year, the same for the country borders
     years = bz_df.groupby(['source_bz', 'target_bz'], as_index=False).agg(n_years=('t', 'nunique'), n_rows=('t', 'size'))
@@ -215,7 +217,7 @@ def validate_flows(bz_borders, allocation_df, bz_df, n_years):
         pair['t'] = df['t'].to_numpy()
         once[name] = pair.groupby(['a', 'b', 't']).size().max() == 1
     return check, once
-#%%
+
 def test_numerical_example(beta, max_iter, tol):
     # docx example (Italy, 2023 base year) run through the same functions as the real data
     hours = [f'2023-01-01 {h:02d}:00:00+01:00' for h in range(5)]
@@ -260,7 +262,7 @@ def test_numerical_example(beta, max_iter, tol):
     return test[['nr_1', 't', 'gf_imp', 'gf_exp', 'weight_imp', 'weight_exp',
                  'imports_proj', 'imports_docx', 'exports_proj', 'exports_docx',
                  'net_imports', 'net_docx', 'ok', 'totals_ok']]
-#%%
+
 def run_pipeline(balance_path, genesys_mod, netimports_path, scenario, countries, base_year, beta, max_iter, tol):
     balance_df = read_genesys_balance(balance_path, scenario, countries)
     borders, bz_borders = orient_borders(read_historical_flows(netimports_path, base_year), countries)
@@ -271,7 +273,9 @@ def run_pipeline(balance_path, genesys_mod, netimports_path, scenario, countries
     bz_check_df = validate_bz(allocation_df, bz_df)
     flow_check_df, once = validate_flows(bz_borders, allocation_df, bz_df, balance_df['t'].nunique())
     return allocation_df, detail_df, check_df, bz_df, bz_check_df, flow_check_df, once
-#%%
+
+
+
 if __name__ == '__main__':
     #Global Parameters___
     project_dir = Path('GeoMEC_v0')
@@ -338,4 +342,3 @@ if __name__ == '__main__':
         bz_df.to_csv(group_dir / 'net_imports_bz_detail.csv', index=False)
         bz_check_df.to_csv(group_dir / 'net_imports_bz_check.csv', index=False)
         flow_check_df.to_csv(group_dir / 'net_imports_flow_check.csv', index=False)
-#%%

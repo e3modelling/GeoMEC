@@ -1,4 +1,7 @@
-#%%
+# GeoMEC © 2025 by WSP Hellas (formerly E3Modelling)
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+
 import logging
 import numpy as np
 import os

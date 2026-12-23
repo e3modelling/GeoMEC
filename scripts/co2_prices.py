@@ -1,3 +1,6 @@
+# GeoMEC © 2025 by WSP Hellas (formerly E3Modelling)
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 import pandas as pd
 
 REQUIRED_COLUMNS = ["scenario", "tplabel", "r", "t", "value"]

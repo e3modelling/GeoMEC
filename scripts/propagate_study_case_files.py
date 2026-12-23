@@ -1,25 +1,13 @@
-"""
-Copy the common GeoMEC input files to resources/{study_case}/common/
-and keep only the rows linked to the selected countries.
+# GeoMEC © 2025 by WSP Hellas (formerly E3Modelling)
+# SPDX-License-Identifier: AGPL-3.0-or-later 
 
-Called from the Snakemake rule `copy_and_filter_common_files`.
-"""
+
 import os
 import shutil
 import re
 
 import pandas as pd
 
-# ---------------------------------------------------------------
-# SETTINGS: CSV file name -> columns (by header NAME) to filter on
-# ---------------------------------------------------------------
-# - One column  -> row kept if that value belongs to a selected country.
-# - Two columns -> row kept if EITHER column belongs to a selected country
-#                  (connections FROM and TO the selected countries).
-# - A value belongs to a country if it STARTS WITH the country code:
-#   'DE', 'DEC1', 'DE11' all belong to DE.
-# - Files not listed here are copied unchanged.
-# Keys must be the exact file names; columns the exact header names.
 FILTER_COLUMNS = {
     'CapacityHist_RES.csv': ['Country'],
     'CO2emissions.csv': ['r'],

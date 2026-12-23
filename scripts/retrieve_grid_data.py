@@ -1,3 +1,6 @@
+# GeoMEC © 2025 by WSP Hellas (formerly E3Modelling)
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 import logging, warnings
 import pandas as pd, geopandas as gpd, networkx as nx, pypsa
 from shapely.geometry import Point
@@ -20,8 +23,8 @@ LABEL_ORDER = {"capacity_MVA": 0, "reactance": 1}
 
 def load_nuts(path_2024, path_2021):
     """NUTS 2024 for all countries + UK regions (old UK codes) from the 2021 file."""
-    n24 = gpd.read_file(path_2024)
-    n21 = gpd.read_file(path_2021)
+    n24, n21 = (d if "id" in d.columns else d.rename(columns={"NUTS_ID": "id"})
+                for d in (gpd.read_file(path_2024), gpd.read_file(path_2021)))
     nuts = pd.concat([n24, n21[n21.id.str.startswith("UK")]], ignore_index=True).to_crs(3035)
     nuts["cc"] = nuts.id.str[:2]
     return nuts
@@ -111,6 +114,15 @@ def hvdc_pairs(n, buses, nuts):
     return H
 
 
+def run_pairs(P, countries, first_id):
+    """Keep only the pairs whose two regions are both in the run's countries, and number them again."""
+    if countries:
+        run = {ISO2NUTS.get(c, c) for c in countries}
+        P = P[P.ra.str[:2].isin(run) & P.rb.str[:2].isin(run)].reset_index(drop=True)
+        P["id"] = ["e%04d%s-%s" % (first_id + i, a, b) for i, (a, b) in enumerate(zip(P.ra, P.rb))]
+    return P
+
+
 def to_long(df):
     """Each pair in both directions, one capacity row and one reactance row."""
     rows = []
@@ -183,8 +195,10 @@ def main(base, nuts2024, nuts2021, out_csv, countries=None, fixed_files=None):
     n = pypsa.Network(base)
     nuts = load_nuts(nuts2024, nuts2021)
     buses = map_buses(n, nuts)
-    G = ac_pairs(n, buses)
-    H = hvdc_pairs(n, buses, nuts)
+    G = run_pairs(ac_pairs(n, buses), countries, 1)
+    H = run_pairs(hvdc_pairs(n, buses, nuts), countries, 2001)
+    if G.empty and H.empty:
+        raise ValueError(f"no connections between NUTS2 regions for {countries} in {base}")
     out = pd.concat([to_long(G), to_long(H)], ignore_index=True)
 
     regs = set(G.ra) | set(G.rb) | set(H.ra) | set(H.rb)
@@ -193,7 +207,8 @@ def main(base, nuts2024, nuts2021, out_csv, countries=None, fixed_files=None):
     g.add_edges_from(zip(H.ra, H.rb))
     print(f"computed - AC pairs: {len(G)}, HVDC pairs: {len(H)}, regions: {len(regs)}, "
           f"connected components: {nx.number_connected_components(g)}")
-    print("regions with buses but no connection:", sorted(set(buses.region) - regs))
+    run = {ISO2NUTS.get(c, c) for c in (countries or COUNTRIES)}
+    print("regions with buses but no connection:", sorted(x for x in set(buses.region) - regs if x[:2] in run))
 
     out.columns = ["r", "r", "link", "idlines", "tplabel", "Value"]
     out.to_csv(out_csv, index=False)

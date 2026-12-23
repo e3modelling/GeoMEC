@@ -1,4 +1,4 @@
-# GeoMEC © 2025 by E3Modelling
+# GeoMEC © 2025 by WSP Hellas (formerly E3Modelling)
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 """
