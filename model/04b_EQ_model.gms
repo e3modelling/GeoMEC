@@ -69,13 +69,8 @@ QNBAlsec(output_units(units,v,comm),r,h,t) $(avail_plant(units,v,r,t) and o_sec(
 
 *Secondary outflow for CCS is CO2 capture, whose factor is in terms of energy input, such as emissions
 QNBAlsec_CCS(output_units(units,v,comm),r,h,t) $(avail_plant(units,v,r,t) and o_sec(units,comm) and ccs(units))..
-*    fh(h) * sum(comm1 $i_pri(units,comm1),
-*         VINFLOW(units,v,comm1,r,h,t)* techdata_units(units,v,r,"Sec2Prim"))
     fh(h) * sum(comm1 $o_pri(units,comm1),
          VOUTFLOW(units,v,comm1,r,h,t)* techdata_units(units,v,r,"Sec2Prim") * techdata_units(units,v,r,"heatrate"))
-*Old formulation
-*    fh(h) * sum(comm1 $o_pri(units,comm1),
-*         VOUTFLOW(units,v,comm1,r,h,t)* techdata_units(units,v,r,"Sec2Prim"))
     =e=
     fh(h) * (VOUTFLOW(units,v,comm,r,h,t)
             )
@@ -135,11 +130,6 @@ QFLOW5(sys,comm,idlines,r,r1,h,t)$(maplines(sys,comm,idlines,r,r1) AND not(samea
     fh(h) * VFLOW(sys,comm,idlines,r,r1,h,t)
     =l=
     fh(h) * VTRANSCAP(sys,comm,idlines,r,r1,t);
-
-QFLOW6(sys,comm,idlines,r,r1,h,t)$(maplines(sys,comm,idlines,r,r1))..
-    fh(h) * VFLOW(sys,comm,idlines,r,r1,h,t)
-    =g=
-    - fh(h) * VTRANSCAP(sys,comm,idlines,r,r1,t);
 
 QFLOW_CO2(sys,comm,idlines,r,r1,t)$(maplines(sys,comm,idlines,r,r1) AND sameas(sys,"CO2"))..
     sum(h, fh(h) * VFLOW(sys,comm,idlines,r,r1,h,t))
@@ -304,44 +294,6 @@ QRAMPUP(uc_units(units),v,comm,r,h,t)$(avail_plant(units,v,r,t) and output_units
     - VOUTFLOW(units,v,comm,r,h--1,t)
 ;
 
-*Start-up operation constrain
-QSTARTUP(uc_units(units),v,r,h,t)$avail_plant(units,v,r,t)..
-    VOP_UNITS(units,v,r,h,t)-VOP_UNITS(units,v,r,h--1,t)
-    =E=
-    VSTARTUP(units,v,r,h,t) - VSHUTDOWN(units,v,r,h,t)
-;
-
-*Start-up and shut-down operation constraints
-QSTARTSHUT(uc_units(units),v,r,h,t) $avail_plant(units,v,r,t)..
-    VINST_UNITS_UC(units,v,r,t)
-    =G=
-    VSTARTUP(units,v,r,h,t) + VSHUTDOWN(units,v,r,h,t)
-;
-
-*Minimun technical uptime constraint
-QMINUP(uc_units(units),v,r,h,t) $avail_plant(units,v,r,t)..
-    VOP_UNITS(units,v,r,h,t)
-    =G=
-    Sum(h1 $(((h.pos-min_uptime(units,r,v) <= h1.pos)
-                and (h1.pos <= h.pos)
-                and (h1.pos <= last(h))
-                and (h1.pos >= first(h)))
-                or ((h1.pos >= last(h)+h.pos-min_uptime(units,r,v))
-                     and (h1.pos >= h.pos))), VSTARTUP(units,v,r,h1,t))
-;
-
-*Minimun technical downtime constraint
-QMINDOWN(uc_units(units),v,r,h,t) $avail_plant(units,v,r,t)..
-    VINST_UNITS_UC(units,v,r,t) - VOP_UNITS(units,v,r,h,t)
-    =G=
-    Sum(h1 $(((h.pos-min_downtime(units,r,v) <= h1.pos)
-                and (h1.pos <= h.pos)
-                and (h1.pos <= last(h))
-                and (h1.pos >= first(h)))
-                or ((h1.pos >= last(h)+h.pos-min_downtime(units,r,v))
-                    and (h1.pos >= h.pos))) , VSHUTDOWN(units,v,r,h,t))
- ;
-
 *Condition linking units in operation and installed
 QOPINST(uc_units,v,r,h,t) $avail_plant(uc_units,v,r,t)..
     VINST_UNITS_UC(uc_units,v,r,t)
@@ -480,8 +432,6 @@ QCO2EMISSION(r,t)..
                            VINFLOW(units,v,comm,r,h,t) * emission_factor(units,v,r,comm,t)$(emission_factor(units,v,r,comm,t) gt 0)
                      ))
     -
-*    sum((units,v,comm,h) $(avail_plant(units,v,r,t) and sameas(units,"Und_st") and input_units(units,v,comm)),
-*         fh(h)*  ( VINFLOW(units,v,comm,r,h,t) ))
     sum((units,v,comm,h) $(avail_plant(units,v,r,t) and output_units(units,v,comm) AND (dist_comm("CO2_node",comm)=-1)),
          fh(h)* VOUTFLOW(units,v,comm,r,h,t) )   
 ;
@@ -529,13 +479,11 @@ QCapitalCosts(r,t)..
          (VINST_UNITS_UC(uc_units,v,r,t) * surve_plant(uc_units,v,r,t) * techdata_units(uc_units,v,r,"Size")
              * techdata_units(uc_units,v,r,"Capital") * annuity_factor(uc_units,v,r,t)
          )
-*         /(1+techdata_units(uc_units,v,r,'Stocycle')$stor(uc_units))
             )
     +   sum((no_uc_units,v) $avail_plant(no_uc_units,v,r,t),
          (VINST_UNITS(no_uc_units,v,r,t) * surve_plant(no_uc_units,v,r,t)
              * techdata_units(no_uc_units,v,r,'Capital') * annuity_factor(no_uc_units,v,r,t)
             )
-*            /(1+techdata_units(no_uc_units,v,r,'Stocycle')$stor(no_uc_units))
             )
     + sum((units,type,lvl,v) $(avail_plant(units,v,r,t) and no_uc_units(units) and unit_type(units,type) and lvl_type(type)),
             VLEVUNITS(units,lvl,v,r,t) * techdata_units(units,v,r,"Capital")
@@ -561,13 +509,11 @@ QFixedOMCosts(r,t)..
          (VINST_UNITS_UC(uc_units,v,r,t) * surve_plant(uc_units,v,r,t) * techdata_units(uc_units,v,r,"Size")
              * techdata_units(uc_units,v,r,"FixedOMCost")
          )
-*         /(1+techdata_units(uc_units,v,r,'Stocycle')$stor(uc_units))
             )
     +   sum((no_uc_units,v) $avail_plant(no_uc_units,v,r,t),
          (VINST_UNITS(no_uc_units,v,r,t) * surve_plant(no_uc_units,v,r,t)
              * techdata_units(no_uc_units,v,r,'FixedOMCost')
             )
-*            /(1+techdata_units(no_uc_units,v,r,'Stocycle')$stor(no_uc_units))
             )
 ;
 
@@ -582,8 +528,7 @@ QVariableNonFuelCosts(r,t)..
     +
     sum(input_units(units,v,comm)$(avail_plant(units,v,r,t) AND i_pri(units,comm) AND sameas(units,"Und_st")),
                                sum(h, fh(h)* VINFLOW(units,v,comm,r,h,t)) * techdata_units(units,v,r,"VariableNonFuelCost")
-*    sum((units,v,lvl)$(avail_plant(units,v,r,t) AND sameas(units,"Und_st")), VLEVUNITS(units,lvl,v,r,t) * CO2store_varnonfuelcost(r,lvl)
-        )
+                               )
 ;
 
 *RES value - support for Renewables
@@ -684,15 +629,12 @@ $If not uelExist CO2    QCO2_inflow
                             QINVTRANSCAP
                           QFLOW, QFLOW2, QFLOW4
                           QFLOW5, QFLOW_CO2
-*                          QFLOW6
 *                          QMAXIMPDEPENDENCY
                           QANCBAL
                           QANCILCAP
                           QUNITMAX,QUNITMAXINTU
                           QSTOMAX,QSTOMAX_SEASON
                           QUNITMAX_ANNUALTECH
-*                            QSTARTUP,QSTARTSHUT
-*                        QMINUP,QMINDOWN, 
 $if %NUTS0BIND%=="1"      QCAP_NUTS0
                             QUNITMIN, QRAMPDOWN, QRAMPUP
                           QMAXOPER
@@ -719,27 +661,6 @@ $If uelExist CO2          QCO2_MAXInjection
                     /
 ;
 
-$ontext
-* _________Initialize parameters _______________________________________________
-$gdxIn "%GMECmodel%\GeoMEC_NS_base.gdx"
-$LoadM VOUTFLOW, VINFLOW, VSTOR, VFLOW, VCOMM_UNITS, VANCIL, VCOMM_LEVUNITS, VINVTRANSCAP
-$LoadM VPLANT_CUT_SL, MINHOURS_SL , VFLOWCUT_D_SL, VFLOWCUT_S_SL, VANCILCUT_SL, VCUTCOST_SL, VRESOURCE_SL
-*$loadM VINST_UNITS, VFUEL_CONS, VLEVUNITS, VTRANSCAP    
-*$loadM VCO2_EMISSION   
-*$loadM VCAPITALCOSTS   
-*$loadM VFIXEDOMCOSTS   
-*$loadM VFUELCOSTS      
-*$loadM VVARNONFUELCOSTS
-*$loadM VEMISSIONCOSTS  
-*$loadM VTRANSCOSTS 
-*$loadM VCAPNUTS0_SL   
-*$loadM VRENVALUE
-$gdxIn
-* _________________________________________________________Initialize parameters _____
-$offtext
-
-*$stop
-
 * Sets the initial base capacity, already commisioned in base year
 *This will only work for historical capacities
 VINST_UNITS_UC.fx(uc_units,v,r,t) $ (avail_plant(uc_units,v,r,t) AND base_cap_t(uc_units,r,v,t) gt 0 AND v.val eq 2023)
@@ -752,28 +673,11 @@ VINST_UNITS.fx(no_uc_units,v,r,t) $ (avail_plant(no_uc_units,v,r,t) AND v.val eq
 *Fix capacity additions in 2025
 VCOMM_UNITS.fx(units,"2025",r)$(sameas(units,"Sol_PV") OR sameas(units,"Wind_On") OR sameas(units,"Wind_Off"))
     = max(0, CapacityHist_RES(r,units,"2025") - base_cap_t(units,r,"2023","2025"));
-VCOMM_UNITS.fx(units,"2025",r)$(sameas(units,"Bat"))
-    = exo_capadd(units,r,"2025");
-*Gas capacity additions based on national values
-VCOMM_UNITS_UC.fx(uc_units,"2025",r)$(input_units(uc_units,"2025","NatGas") OR input_units(uc_units,"2025","Solids"))
-    = exo_capadd(uc_units,r,"2025")/techdata_units(uc_units,"2025",r,"Size");
-*Biomass assume a maximum increase of 10% of capacity in 2023
-VCOMM_UNITS_UC.up(uc_units,t,r)$(input_units(uc_units,"2025","Biomass") AND t.val eq 2025)
-    = 0.1*base_cap_t(uc_units,r,"2023","2023")/techdata_units(uc_units,t,r,"Size");
-VCOMM_UNITS_UC.up(uc_units,t,r)$(input_units(uc_units,"2025","Biomass") AND t.val eq 2030)
-    = 0.1*base_cap_t(uc_units,r,"2023","2023")/techdata_units(uc_units,t,r,"Size");
-VCOMM_UNITS.up(no_uc_units,t,r)$(input_units(no_uc_units,"2025","Biomass") AND t.val eq 2025)
-    = 0.1*base_cap_t(no_uc_units,r,"2023","2023");
-*Do not allow investments in oil
-VCOMM_UNITS_UC.up(uc_units,v,r)$(input_units(uc_units,v,"Oil") AND v.val ge 2025 AND elec_units(uc_units))
-    = 0;
     
 *Nuclear capacity additions
 *Fix until 2035; assume minimum bound afterwards to allow for additional investments
-VCOMM_UNITS_UC.fx("Nucl",v,r)$(nuc_capadd(r,v) eq 0) = 0;
 VCOMM_UNITS_UC.fx("Nucl",v,r)$(v.val le 2035 AND nuc_capadd(r,v) gt 0) = nuc_capadd(r,v)/techdata_units("Nucl",v,r,"Size");
 VCOMM_UNITS_UC.lo("Nucl",v,r)$(v.val ge 2040 AND nuc_capadd(r,v) gt 0) = nuc_capadd(r,v)/techdata_units("Nucl",v,r,"Size");
-VCOMM_UNITS_UC.up("Nucl",v,r)$(v.val ge 2040 AND nuc_capadd(r,v) gt 0) = 1.2 * nuc_capadd(r,v)/techdata_units("Nucl",v,r,"Size");
     
 *Constraints on H2 use in gas plants
 *Only newer plants and only after 2035
@@ -789,30 +693,15 @@ VCOMM_UNITS.up("DAC",v,r)$(v.val eq 2035) = 0.1;
     
 $IFTHEN.CO2_included uelExist CO2
 *General constraint on capacity deployment
-*Assume 1% of storage and scale for the size of power sector CCS in NS in all storage (~60% of powsec CCS and powsec CCS about 1/3 of all storage)
-    VCOMM_UNITS.up("Und_st",v,r) = 0.01 * CO2store_param(r,"MaxCO2") * 0.2;
-*    VCOMM_LEVUNITS.up(units,lvl,v,r)$(sameAs(units,"Und_st") and sum(type$(unit_type(units,type) AND lvl_type(type)), 1) gt 0)
-*    = 0.01 * CO2store_potential(r,lvl) *0.2;
-    
-*Some fixed investments
-    VCOMM_UNITS.fx("Und_st",v,"NL32")$(v.val eq 2025) = 2.5;
-    VCOMM_UNITS.fx("Und_st",v,"NO0A")$(v.val eq 2025) = 1.5; //Northern lights
-    VCOMM_UNITS.fx("Und_st",v,"NO0A")$(v.val eq 2030) = 3.5; //Northern lights extension
-    VCOMM_UNITS.fx("Und_st",v,"DK03")$(v.val eq 2030) = 0.4; //Greensand project
+*Assume 1% of storage and preferably scale for the size of power sector 
+    VCOMM_UNITS.up("Und_st",v,r) = 0.01 * CO2store_param(r,"MaxCO2");
 
-*Constraints on CO2 storage development
-    VCOMM_UNITS.fx("Und_st",v,r)$(v.val eq 2023) = 0; 
-    VCOMM_UNITS.fx("Und_st",v,r)$((rtoc(r,"DK")) AND v.val le 2025) = 0;
-    VCOMM_UNITS.fx("Und_st",v,r)$((rtoc(r,"UK")) AND v.val le 2025) = 0;
-    VCOMM_UNITS.fx("Und_st",v,r)$(rtoc(r,"DE") AND v.val le 2035) = 0;
 $ENDIF.CO2_included
 
 **Realistic constraints
 *Constraints on biomass
 *Allow slack but bound it
 VRESOURCE_SL.up(limit_fuel,r,t) = 0.1 * max_resource(limit_fuel,r,t);
-*VRESOURCE_SL.up(limit_fuel,r,t)$(sameAs(limit_fuel,"Biomass") AND rtoc(r,"UK")) = 2*max_resource(limit_fuel,r,t);
-*VRESOURCE_SL.up(limit_fuel,r,t)$(sameAs(limit_fuel,"Biomass") AND sameAs(r,"UKE2")) = 10*max_resource(limit_fuel,r,t);
 VRESOURCE_SL.up(limit_fuel,r,t)$(sameAs(limit_fuel,"Biomass"))
     = max(0.1 * max_resource(limit_fuel,r,t),
         sum(units$(unit_type(units,"Biomass")), base_cap_t(units,r,"2023","2023") * techdata_units(units,"2023",r,"heatrate")) * 8760*0.45
@@ -820,15 +709,6 @@ VRESOURCE_SL.up(limit_fuel,r,t)$(sameAs(limit_fuel,"Biomass"))
         max_resource(limit_fuel,r,t)
         );
 
-*Limit DH expansion
-*There is already a constraint for DH bio included in all bio plants (see above)
-VCOMM_UNITS.up(units,v,r)$(DH(units) AND not(sameAS(units,"DH_Bio")) AND v.val eq 2025 AND v.val le tmax) = 0.05*smax(h, demtot("Heat","Heat_node",r,h,v));
-VCOMM_UNITS.up(units,v,r)$(DH(units) AND v.val ge 2030 AND v.val le tmax) = 0.1*smax(h, demtot("Heat","Heat_node",r,h,v));
-VCOMM_UNITS.up(units,v,r)$(sameAs(units,"DH_Elec") AND v.val ge 2030 AND v.val le tmax) = 0.1*smax(h, demtot("Heat","Heat_node",r,h,v));
-VCOMM_UNITS.up(units,v,r)$(sameAs(units,"DH_largeHP") AND v.val ge 2030 AND v.val le tmax) = 0.5*smax(h, demtot("Heat","Heat_node",r,h,v));
-*Do not allow investments in oil DH
-*VCOMM_UNITS.up(no_uc_units,v,r)$(input_units(no_uc_units,v,"Oil") AND v.val ge 2030 AND DH(no_uc_units)) = 0;
-    
 *Constrains on electric grid
 VINVTRANSCAP.up(sys,comm,idlines,v)$(sysdist(sys,comm) and sameas(sys,"ELEC") AND sum(maplines(sys,comm,idlines,r,r1), 1) gt 0 AND v.val eq 2023) = 0;
 *Internal links
@@ -847,10 +727,6 @@ VINVTRANSCAP.fx(sys,comm,idlines,v)$(sysdist(sys,comm) and sameas(sys,"H2") AND 
                                         AND (sum((r,h,dist)$sysnode(sys,dist), demtot(sys,dist,r,h,v)) eq 0)) = 0;
 VCOMM_UNITS.fx(units,v,r)$((sameas(units,"H2_tank") OR sameas(units,"H2_ElecAlk")) AND
                             (sum((r1,h,sys,dist)$(sysnode(sys,dist) AND sameas(sys,"H2")), demtot(sys,dist,r1,h,v)) eq 0) ) = 0;
-*VFLOW.fx(sys,comm,idlines,r,r1,h,t)$(sysdist(sys,comm) and sameas(sys,"H2") AND maplines(sys,comm,idlines,r,r1)
-*                                        AND (sum((n2r,h1,dist)$sysnode(sys,dist), demtot(sys,dist,n2r,h1,t)) eq 0)) = 0;
-*VOUTFLOW.fx(units,v,comm,r,h,t)$(sameas(units,"H2_ElecAlk") AND output_units(units,v,comm)
-*                                        AND (sum((n2r,h1,sysnode(sys,dist))$(sameas(sys,"H2")), demtot(sys,dist,n2r,h1,t)) eq 0)) = 0;
 
 *Until 2045 consider only links that are included in the H2 reference grid
 *Investments after 2050 are free
@@ -862,22 +738,10 @@ VINVTRANSCAP.fx(sys,comm,idlines,v)$(sysdist(sys,comm) and sameas(sys,"H2") AND 
                                         AND (sum((r,r1)$maplines(sys,comm,idlines,r,r1), lines_param(sys,comm,idlines,r,r1,"Commissioning"))/2 gt 0)
                                         AND (sum((r,r1)$maplines(sys,comm,idlines,r,r1), lines_param(sys,comm,idlines,r,r1,"Commissioning"))/2 gt v.val)) = 0;
                                         
-*VTRANSCAP.fx(sys,comm,idlines,r,r1,t)$(sysdist(sys,comm) and sameas(sys,"H2") AND maplines(sys,comm,idlines,r,r1)
-*                                        AND lines_param(sys,comm,idlines,r,r1,"Commissioning") eq 0 AND t.val le 2045) = 0;
-*VTRANSCAP.fx(sys,comm,idlines,r,r1,t)$(sysdist(sys,comm) and sameas(sys,"H2") AND maplines(sys,comm,idlines,r,r1) 
-*                                        AND (lines_param(sys,comm,idlines,r,r1,"Commissioning") gt 0)
-*                                        AND (t.val lt lines_param(sys,comm,idlines,r,r1,"Commissioning"))) = 0;
 $ENDIF.H2_included
 
                                              
 $IFTHEN.CO2_included uelExist CO2
-**Additional constraints for CO2
-*Fix investments and flows when there is no demand
-*VINVTRANSCAP.fx(sys,comm,idlines,v)$(sysdist(sys,comm) and sameas(sys,"CO2") AND sum(maplines(sys,comm,idlines,r,r1), 1) gt 0
-*                                        AND v.val le 2035) = 0;
-*VFLOW.fx(sys,comm,idlines,r,r1,h,t)$(sysdist(sys,comm) and sameas(sys,"CO2") AND maplines(sys,comm,idlines,r,r1)
-*                                        AND t.val le 2035) = 0;
-
 *Do not allow for slack demand
 VFLOWCUT_D_SL.fx(sys,dist,r,h,t)$(sameAs(sys,"CO2")) =0;
 $ENDIF.CO2_included
@@ -889,46 +753,7 @@ VINST_UNITS.fx(units,v,r,t)$(avail_plant(units,v,r,t) AND sum(limit_fuel$input_u
                             AND sum((t1,limit_fuel)$(input_units(units,v,limit_fuel)), max_resource(limit_fuel,r,t1)) eq 0) = 0; 
 VINST_UNITS_UC.fx(units,v,r,t)$(avail_plant(units,v,r,t) AND sum(limit_fuel$input_units(units,v,limit_fuel), 1) gt 0 AND uc_units(units)
                             AND sum((t1,limit_fuel)$(input_units(units,v,limit_fuel)), max_resource(limit_fuel,r,t1)) eq 0) = 0;
-*VINFLOW.fx(units,v,comm,r,h,t)$(input_units(units,v,comm) AND avail_plant(units,v,r,t) AND no_uc_units(units) AND VINST_UNITS.up(units,v,r,t) eq 0) = 0;
-*VINFLOW.fx(units,v,comm,r,h,t)$(input_units(units,v,comm) AND avail_plant(units,v,r,t) AND uc_units(units) AND VINST_UNITS_UC.up(units,v,r,t) eq 0) = 0;
-*VOUTFLOW.fx(units,v,comm,r,h,t)$(output_units(units,v,comm) AND avail_plant(units,v,r,t) AND no_uc_units(units) AND VINST_UNITS.up(units,v,r,t) eq 0) = 0;
-*VOUTFLOW.fx(units,v,comm,r,h,t)$(output_units(units,v,comm) AND avail_plant(units,v,r,t) AND uc_units(units) AND VINST_UNITS_UC.up(units,v,r,t) eq 0) = 0;
-*VLEVUNITS.fx(units,lvl,v,r,t)$(avail_plant(units,v,r,t) and no_uc_units(units) and sum(type$(unit_type(units,type) AND lvl_type(type)), 1) gt 0
-*                            AND VINST_UNITS.up(units,v,r,t) eq 0) = 0;
-*VANCIL.fx(ancillary_all,units,v,r,h,t)$(avail_plant(units,v,r,t) and unit2ancillary(units,ancillary_all) AND ancillary(ancillary_all)
-*                            AND VINST_UNITS.up(units,v,r,t) eq 0) = 0;
-$IFTHEN.CO2_NOTincluded not uelExist CO2
-*VINST_UNITS.fx(units,v,r,t)$(avail_plant(units,v,r,t) AND no_uc_units(units) AND sameAs(units,"Und_st")) = 0; 
-$ENDIF.CO2_NOTincluded
 
-
-**Test
-*VFLOW.lo("ELEC","ElecGrid","e0117FR10-FRB0","FRB0","FR10",h,t) = 1;
-*VCOMM_UNITS_UC.lo(units,v,"BE10")$(sameAs(units,"CHP_CCGT_Gas") AND v.val eq 2025) = 1000;
-*VOUTFLOW.lo(units,v,comm,r,h,t)$(avail_plant(units,v,r,t) AND output_units(units,v,comm) AND sameAs(r,"BE32") and sameAs(units,"Gas_CCGT") AND sameAs(comm,"ElecGasCCGT") AND v.val eq 2023) = 0.01;
-*VOUTFLOW.lo(units,v,comm,r,h,t)$(avail_plant(units,v,r,t) AND output_units(units,v,comm) AND sameAs(r,"BE10") and sameAs(units,"CCS_Gas") AND sameAs(comm,"ElecCCSGas") AND v.val eq 2030) = 0.5;
-*VOUTFLOW.lo(units,v,comm,r,h,t)$(avail_plant(units,v,r,t) AND output_units(units,v,comm) AND sameAs(r,"BE10") and sameAs(units,"H2_ElecAlk") AND v.val eq 2035) = 0.1;
-*techdata_units(no_uc_units,v,r,'Capital')$(sameAs(no_uc_units,"Wind_On")) = 10 * techdata_units(no_uc_units,v,r,'Capital');
-*techdata_units(no_uc_units,v,r,'Capital')$(sameAs(no_uc_units,"Wind_Off")) = 10 * techdata_units(no_uc_units,v,r,'Capital');
-*techdata_units(no_uc_units,v,r,'Capital')$(sameAs(no_uc_units,"Sol_PV")) = 10 * techdata_units(no_uc_units,v,r,'Capital');
-*techdata_units(no_uc_units,v,r,'Capital')$(sameAs(no_uc_units,"Sol_PV") AND rtoc(r,"DE")) = 3.9 * techdata_units(no_uc_units,v,r,'Capital');
-*fuel_price("NatGas",n0r,t)$(t.val eq 2025) = 0.1*fuel_price("NatGas",n0r,t);
-*pCO2Pol('CarbonPrice',n0r,t)$(t.val ge 2025) = 0.1*pCO2Pol('CarbonPrice',n0r,t);
-*lvl_struct(r,type,lvl,"Price",v)$(lvl_type(type) AND v.val eq 2025) = 10;
-*VINST_UNITS.fx("DH_Gas",v,r,t)$(avail_plant("DH_Gas",v,r,t) AND v.val eq 2025) = 0;
-*VINST_UNITS.fx("Und_st",v,r,t)$(avail_plant("Und_st",v,r,t) AND sameAs(r,"BE10") AND v.val eq 2030) = 2;
-*VCOMM_UNITS.lo(units,v,"ITC2")$(sameAs(units,"H2_ElecAlk") AND v.val eq 2035) = 1;
-*VOUTFLOW.lo(units,v,comm,r,h,t)$(avail_plant(units,v,r,t) AND output_units(units,v,comm) AND sameAs(r,"ITC2") and sameAs(units,"H2_ElecAlk") AND v.val eq 2035) = 0.1;
-*VOP_UNITS.lo(units,"2023","BE32",h,"2023")$(sameAs(units,"Gas_CCGT")) = 0.1;
-*VANCILCUT_SL.fx(sys,dist,ancillary,r,h,t)$(sysnode(sys,dist) AND sameAs(sys,"Elec")) = 0;
-*VOUTFLOW.lo(units,v,comm,r,h,t)$(avail_plant(units,v,r,t) AND output_units(units,v,comm) AND sameAs(r,"DK01") and sameAs(units,"CHP_Bio") AND o_sec(units,comm) AND v.val eq 2023) = 0.05;
-*VFLOW.up("ELEC","ElecGrid","e0186NO06-NO07","NO06","NO07",h,t) = 0;
-*VFLOW.up("ELEC","ElecGrid","e0186NO06-NO07","NO07","NO06",h,t) = 0;
-*VOUTFLOW.lo(units,v,comm,r,h,t)$(avail_plant(units,v,r,t) AND output_units(units,v,comm) AND sameAs(r,"UKM6") and sameAs(units,"Bio_Plant") AND o_pri(units,comm) AND v.val eq 2023) = 0.7;
-*VOUTFLOW.lo(units,v,comm,r,h,t)$(avail_plant(units,v,r,t) AND output_units(units,v,comm) AND sameAs(r,"DEC0") and sameAs(units,"DAC") AND o_pri(units,comm) AND v.val eq 2040) = 0.001;
-*VOUTFLOW.lo(units,v,comm,r,h,t)$(avail_plant(units,v,r,t) AND output_units(units,v,comm) AND sameAs(r,"DEC0") and sameAs(units,"CCS_Solids") AND o_pri(units,comm) AND v.val eq 2040) = 0.001;
-*Do not allow curtailmnete in certain plants
-*MINHOURS_SL.fx(units,v,r,t)$(avail_plant(units,v,r,t) AND sameAs(units,"Bio_Plant") AND t.val eq 2023) = 0;
 
 ***-------------------------------------------------------------
 *** Scale equations and Variables
@@ -991,8 +816,6 @@ QSLACKCOST.scale(r,t) = n_avehours;
 QRENVALUE.scale(r,t) = n_avehours/100;
 
 *Capital costs from DAC are in 1000* magnitude of other capital costs
-*VINST_UNITS.scale("DAC",v,r,t) = 1/1000;
-*VCO2_EMISSION.scale(r,t) = 100;
 VFLOWCUT_S_SL.scale(sys,dist,r,h,t)$(sysnode(sys,dist)) = 1/100;
 VFLOWCUT_S_SL.scale(sys,dist,r,h,t)$(sysnode(sys,dist)) = 1/100;
 VRESOURCE_SL.scale(limit_fuel,r,t) = n_avehours;

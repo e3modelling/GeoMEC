@@ -115,12 +115,6 @@ report_costs("Prod",units,v,r,'Disc','CAPEX')
         techdata_units(units,v,r,"Capital")*(lvl_struct(r,type,lvl,"Price",v)-1)))
         ;
 report_costs("Prod",units,v,r,t,'FixedOMCost')$surve_plant(units,v,r,t)
-*    = (VINST_UNITS_UC.l(units,v,r,t) * techdata_units(units,v,r,"Size") * techdata_units(units,v,r,"FixedOMCost")
-*    )$(uc_units(units))
-*    +
-*    ((VINST_UNITS.l(units,v,r,t) * techdata_units(units,v,r,'FixedOMCost')
-*            )/(1+techdata_units(units,v,r,'Stocycle')$stor(units))
-*            )$no_uc_units(units);
     = ((VINST_UNITS_UC.l(units,v,r,t) * surve_plant(units,v,r,t) * techdata_units(units,v,r,"Size")
              * techdata_units(units,v,r,"FixedOMCost")
          )/(1+techdata_units(units,v,r,'Stocycle')$stor(units))
@@ -138,12 +132,6 @@ report_costs("Prod",units,v,r,'Disc','FixedOMCost')
             report_costs("Prod",units,v,r,t,'FixedOMCost'));
 
 report_costs("Prod",units,v,r,t,'VariableNonFuelCosts')$surve_plant(units,v,r,t)
-*    = (VINST_UNITS_UC.l(units,v,r,t) * techdata_units(units,v,r,"Size") * techdata_units(units,v,r,"VariableNonFuelCost")
-*    )$(uc_units(units))
-*    +
-*    ((VINST_UNITS.l(units,v,r,t) * techdata_units(units,v,r,'VariableNonFuelCost')
-*            )/(1+techdata_units(units,v,r,'Stocycle')$stor(units))
-*            )$no_uc_units(units);
     = sum(comm$(o_pri(units,comm)),
                                sum(h, fh(h)* VOUTFLOW.l(units,v,comm,r,h,t)) * techdata_units(units,v,r,"VariableNonFuelCost")
         )
@@ -236,10 +224,6 @@ report_costs("Network",sys,"--",r,t,'VariableNonFuelCosts')
         fh(h) * VFLOW.l(sys,comm,idlines,r,r1,h,t) * tech_data_trans(sys,comm,t,idlines,r,r1,"VariableNonFuelCost") ))
     ;
     
-*report_costs("Network",sys,"--",r,'Disc','VariableNonFuelCosts')
-*    = npv_af(interest_rate,tech_data_trans_all(sys,v,"Econ_lifetime"))
-*        *sum((comm,t)$surve_trans(sys,comm,v,t), (1+interest_rate)**(-t.val + v.val) *
-*            report_costs("Network",sys,"--",r,t,'VariableNonFuelCosts'));
 
 **-------------------------------------------------------------------------------------------------
 
@@ -408,8 +392,6 @@ report_generation_mix(dist,type,n0r,t) =
  sum(r$rtocall(r,n0r), report_generation_mix(dist,type,r,t));
 report_generation_mix(dist,units,n0r,t) =
  sum(r$rtocall(r,n0r), report_generation_mix(dist,units,r,t));
-*Need to recalculate because there are already some categories (e.g., Reneewables) aggregating some technolgoies, so there might be double counting
-*report_generation_mix(dist,"Total",nr,t) = sum(type,report_generation_mix(dist,type,nr,t));
 
 
 * Installed capacity report ______________________________________________________________________________________
@@ -459,12 +441,6 @@ report_emi('All','MtCO2',units,n0r,t) = sum(r$rtocall(r,n0r),report_emi('All','M
 
 ***--------------------------------
 
-report_generation_mix(dist,type,n0r,t) =
- sum(r$rtocall(r,n0r), report_generation_mix(dist,type,r,t));
-*Need to recalculate because there are already some categories (e.g., Reneewables) aggregating some technolgoies, so there might be double counting
-*report_generation_mix(dist,"Total",nr,t) = sum(type,report_generation_mix(dist,type,nr,t));
-
-
 * Report the annual fuel consumption  _______________________________________________________________________________
 report_fuel_cons(r,fuel(comm),t) = sum((units,v) $(avail_plant(units,v,r,t)
                                     and input_units(units,v,comm)),
@@ -472,7 +448,6 @@ report_fuel_cons(r,fuel(comm),t) = sum((units,v) $(avail_plant(units,v,r,t)
 report_fuel_cons(n0r,fuel(comm),t) =
  sum(r$rtocall(r,n0r), report_fuel_cons(r,comm,t));
 * Trade flows report _________________________________________________________________________________________________
-*$ontext
 *Region to region
 report_trade(sys,comm,r,r1,t) = sum(maplines(sys,comm,idlines,r,r1), VFLOW.L(sys,comm,idlines,r,r1,"all",t));
 *Country to country
@@ -480,9 +455,6 @@ report_trade(sys,comm,n0r,n0r1,t) = sum(maplines(sys,comm,idlines,r,r1)$(rtocall
                                         VFLOW.L(sys,comm,idlines,r,r1,"all",t));
 
 
-
-
-*$offtext
 
 * Ancillary report ________________ _______________________________________________________________________
 report_ancil(ancillary,units,r,t)$unit2ancillary(units,ancillary)     =
@@ -501,22 +473,11 @@ report_ancil(ancillary_all,"Demand",r,t)$(ancillary(ancillary_all))     =
 
     ]);
     
-***-------------------------------------------------------------------------
-Parameters
-o_maxlevelRES
-
-;
-
-
-**Checks
-*o_maxlevelRES(units,lvl,v,r,t)$ =smax(lvl, ord(lvl)$(VLEVUNITS.l(units,lvl,v,r,t) gt 0));
-
-
 
 ***-------------------------------------------------------------------------
 * Saves the results________________________________________________________
 execute 'if not exist "%outputgdx%" mkdir "%outputgdx%"';
-execute_unload 'out_gdx\GeoMEC_NS_%SCENARIO%_%NDAY%.gdx';
+execute_unload '%outputgdx%\GeoMEC_%STUDY_CASE%_%SCENARIO%_%NDAY%.gdx';
 
 
 

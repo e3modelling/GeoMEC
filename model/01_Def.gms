@@ -168,8 +168,6 @@ Parameters
   wo_capfac_h(h_all,nr)                Hourly capacity factor for onshore wind at NUTS2 [%]
   wf_capfac_h(h_all,nr)                Hourly capacity factor for offshore wind at NUTS2 [%]
   CO2store_param(nr,tplabels)          CO2 storage parameters
-  CO2store_potential(nr,lvl)       Variable costs for different traps
-  CO2store_varnonfuelcost(nr,lvl)       Variable costs for different traps
   H2_refgrid_param(nr,nr,tplabels)               H2 reference grid parameters
   ind_demand_totals(sys,subsec<,nr,t_all)   Industry subsectors elec demand [GWh]
   otherind_demand(sys,nr,t_all)        Other (remaining) industry elec demand [GWh]

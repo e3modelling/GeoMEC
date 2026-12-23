@@ -72,11 +72,8 @@ $if not set FULLHO          $set FULLHO     1
 
 $include %GMECmodel%01_DEF.gms
 $include %GMECmodel%02_LOAD_DATA.gms
-$stop
 $include %GMECmodel%03_PAR_ASSIGNMENT.gms
 $include %GMECmodel%03b_Assump_%SCENARIO%.gms
-
-*$include %GMECmodel%04_VAR_EQ.gms
 $include %GMECmodel%04a_VAR_EQ_def.gms
 $include %GMECmodel%04b_EQ_model.gms
 $include %GMECmodel%05_REP.gms

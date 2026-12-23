@@ -105,16 +105,11 @@ $ENDIF.CO2_included
   QFLOW2(sys,comm,nr,h,t_all)                                Linking flow and net imports
   QFLOW4(sys,comm,h,t_all)                                   Ensure net imports equal zero
   QFLOW5(sys,comm,idlines,nr,nr,h,t_all)                     DC power flow equations
-  QFLOW6(sys,comm,idlines,nr,nr,h,t_all)                     DC power flow equations
   QFLOW_CO2(sys,comm,idlines,nr,nr,t_all)                     CO2 flow contraint on capacity
   QMAXIMPDEPENDENCY(sys,dist,nr,t_all)                     Maximum import dependency per country
   QINVTRANSCAP(sys,comm,idlines,nr,nr,t_all)                 Investment in transmission capacities
   QRAMPDOWN(units,v,comm,nr,h,t_all)                         Ramping down rate constraint
   QRAMPUP(units,v,comm,nr,h,t_all)                           Ramping up rate constraint
-  QSTARTUP(units,v,nr,h,t_all)                               Start up operation constraint
-  QSTARTSHUT(units,v,nr,h,t_all)                             Start-up and shut-down operation constraint
-  QMINUP(units,v,nr,h,t_all)                                 Minimun technical uptime constraint
-  QMINDOWN(units,v,nr,h,t_all)                               Minimun technical downtime constraint
   QRENVALUE(nr,t_all)                                               REN value - support for renewables [MEUR]
 ;
 

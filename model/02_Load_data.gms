@@ -11,7 +11,6 @@ $if not dexist "%inputgdx_common%" $call mkdir "%inputgdx_common%"
 $if not dexist "%inputgdx_scen%"   $call mkdir "%inputgdx_scen%"
 $if not dexist "%inputgdx_ts%"     $call mkdir "%inputgdx_ts%"
 
-
 *Labels
 $set csvFile "%input_common%03_Input_Labels_GeoMEC.csv"
 $set gdxFile "%inputgdx_common%03_Input_Labels_GeoMEC.gdx"
@@ -19,6 +18,7 @@ $call csv2gdx "%csvFile%" id=tplabels output="%gdxFile%" useHeader=Y index=1
 $gdxIn %gdxFile%
 $Load tplabels
 $gdxIn
+
 
 *\%NDAY%\
 
@@ -40,9 +40,6 @@ $gdxIn %gdxFile%
 $Load h_all=h, h=h
 $gdxIn
 
-
-
-
 *mapping hours-set
 $set csvFile "%input_ts%maphday.csv"
 $set gdxFile "%inputgdx_ts%maphday.gdx"
@@ -50,8 +47,6 @@ $call csv2gdx "%csvFile%" id=maphday output="%gdxFile%" useHeader=Y index=1,2
 $gdxIn %gdxFile%
 $Load maphday
 $gdxIn
-
-
 
 *(real) hours represented by each hour
 $set csvFile "%input_ts%fh.csv"
@@ -61,14 +56,12 @@ $gdxIn %gdxFile%
 $Load fh
 $gdxIn
 
-
-
 *_________loading SETS__________________________________________________________
 *Input Sets
 
 $call gdxxrw i=%input_common%00_Input_Sets_GeoMEC.xlsx o=%inputgdx_common%00_Input_Sets_GeoMEC.gdx index='index!A1' 
 $gdxin %inputgdx_common%00_Input_Sets_GeoMEC.gdx
-$LoadM nr, n0r,n2r, rcoastal, rports, rtocall,rtoc, bz, bzconn, nrtobz, comm, prim, sec, dem, los, fuel, 
+$LoadM nr, n0,n2r, rcoastal, rports, rtocall,rtoc, bz, bzconn, nrtobz, comm, prim, sec, dem, los, fuel, 
 $LoadM limit_fuel, sys,dtocom, transport, ctotrans, dem_sec, sectocom,
 $LoadM units, t_all, t, dist, gridcomm
 $LoadM demnode, sysdist, stordist, dist_comm, sysnode, sectodem, RES
@@ -76,11 +69,11 @@ $LoadM type, limit_type, unit_type, i_pri,i_sec,i_thi,o_pri,o_sec,o_thi,lvl
 $LoadM lvl_type,ancillary_all, ancillary_up, ancillary_down
 $gdxIn
 
-$set csvFile "%input_common%n0.csv"
-$set gdxFile "%inputgdx_common%n0.gdx"
-$call csv2gdx "%csvFile%" id=n0 output="%gdxFile%" useHeader=Y index=1
+$set csvFile "%input_common%n0r.csv"
+$set gdxFile "%inputgdx_common%n0r.gdx"
+$call csv2gdx "%csvFile%" id=n0r output="%gdxFile%" useHeader=Y index=1
 $gdxIn %gdxFile%
-$Load n0
+$Load n0r
 $gdxIn
 
 
@@ -230,9 +223,9 @@ $gdxIn %gdxFile%
 $Load dem_transelec_patt_allh
 $gdxin
 
-*Upper level of CO2
-$set csvFile "%input_common%CO2emissions.csv"
-$set gdxFile "%inputgdx_common%CO2emissions.gdx"
+*CO2 prices
+$set csvFile "%input_scen%CO2emissions.csv"
+$set gdxFile "%inputgdx_scen%CO2emissions.gdx"
 $call csv2gdx "%csvFile%" output="%gdxFile%" id=pCO2Pol useHeader=Y index=1,2,3 values=4
 $gdxIn %gdxFile%
 $Load pCO2Pol
@@ -270,16 +263,8 @@ $set xlsxFile "%input_common%CO2_H2_data.xlsx"
 $set gdxFile "%inputgdx_common%CO2_H2_data.gdx"
 $call gdxxrw i=%xlsxFile% o=%gdxFile% index='index!A1'
 $gdxIn %gdxFile%
-$Load onshorepipes, offshorepipes, CO2store_param, H2_refgrid_param, H2_refgrid, CO2store_potential, CO2store_varnonfuelcost
+$Load onshorepipes, offshorepipes, CO2store_param, H2_refgrid_param, H2_refgrid
 $gdxin
-
-**Gas network topology 
-*$set csvFile "%inputxls%gas_network.csv"
-*$set gdxFile "%inputgdx%gas_network.gdx"
-*$call csv2gdx "%csvFile%" output="%gdxFile%" id=gas_network useHeader=Y index=1,2
-*$gdxIn %gdxFile%
-*$Load gas_network
-*$gdxin
 
 *Horuly net imports with non-modelled countries (for base year)
 $set csvFile "%input_ts%netimports_bz_GW.csv"
@@ -287,14 +272,6 @@ $set gdxFile "%inputgdx_ts%netimports_bz.gdx"
 $call csv2gdx "%csvFile%" output="%gdxFile%" id=netimports_bz useHeader=Y index=1,2,3,4,5 values=6
 $gdxIn %gdxFile%
 $Load netimports_bz
-$gdxin
-
-*Net imports projections with non-modelled countries
-$set csvFile "%input_common%proj_net_imports.csv"
-$set gdxFile "%inputgdx_common%proj_net_imports.gdx"
-$call csv2gdx "%csvFile%" output="%gdxFile%" id=proj_netimports_bz useHeader=Y index=1,2,3 values=4
-$gdxIn %gdxFile%
-$Load proj_netimports_bz
 $gdxin
 
 *RES historic capacity
@@ -313,30 +290,4 @@ $gdxIn %gdxFile%
 $Load dem_build_patt
 $gdxin
 
-
-
-$ontext
-* ______________________________________ * loading load data from excel file ___
-$call gdxxrw i=%inputxls%regionalised_elec_load_2035_GR.xlsx o=%inputgdx%regionalised_elec_load_2035_GR.gdx index='index!A1'
-$gdxin  %inputgdx%demtot.gdx
-$LoadM load, reg_ratio
-$gdxIn
-
-$gdxin %inputgdx%Grid_parameters.gdx
-$LoadM idlines,maplines,lines_param,comm_lines,kactAC,omega,Net,capex_trans
-$gdxin
-
-$gdxin %inputgdx%NL_CSC.gdx
-$LoadM lvl_struct
-$gdxin
-
-
-$gdxin %inputgdx%capacity_factor.gdx
-$LoadM capacity_factor
-$gdxin
-
-$gdxin %inputgdx%pCO2Pol.gdx
-$LoadM pCO2Pol
-$gdxin
-
-$offtext
+*$stop
