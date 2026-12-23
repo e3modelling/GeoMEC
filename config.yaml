@@ -1,0 +1,24 @@
+# GeoMEC © 2025 by E3Modelling
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+model:
+  name: GeoMEC
+  model_version: v0.4.0
+
+resources_dir: 'resources'
+
+run_parameters:
+  study_case: ['north_sea']  #north_sea #'lombardy' #'iberia'
+  scenario_name: ['GoRES', 'NECP_Essentials']  #Trinity  #GoRES  #NECP_Essentials  #REPowerEU
+  countries: ["FR", "DE", "DK", "NL", "NO", "UK", "BE"] #["ES","PT"] #["FR", "DE", "DK", "NL", "NO", "UK", "BE"]
+  base_year: 2023
+  representative_days: [4]
+  segments_day: [8]
+
+zenodo:
+  genesys_mod_record_id: '17249700'
+
+gams_configuration:
+  system_dir: C:\GAMS\53
+
+keep_common_resources: True  #For Whole europe and scenario-independent data

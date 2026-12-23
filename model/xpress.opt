@@ -1,0 +1,16 @@
+algorithm=barrier
+defaultalg=4
+baralg=3
+Threads=16
+presolve=2
+barstart=0
+barGapStop=1E-6
+barStepStop=1E-16
+barGapTarget=1E-17
+barorder=0
+crossover=0
+cpuplatform=-2
+algaftercrossover=4
+dualize=0
+*rerun=1
+feasTol=1e-05
